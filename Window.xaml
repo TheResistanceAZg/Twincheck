@@ -1,0 +1,205 @@
+﻿<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+ Title="Twincheck   —   Duplicate file finder" Width="1170" Height="804" MinHeight="610" MinWidth="960" WindowStartupLocation="CenterScreen" FontFamily="Segoe UI" FontSize="14" Foreground="#152941" Background="White" UseLayoutRounding="True" TextOptions.TextFormattingMode="Display" AllowDrop="True">
+<Window.Resources>
+ <SolidColorBrush x:Key="ink" Color="#152941"/><SolidColorBrush x:Key="sub" Color="#526781"/><SolidColorBrush x:Key="edge" Color="#DAE2E9"/>
+ <SolidColorBrush x:Key="accent" Color="#006E62"/>
+ <Style TargetType="TextBlock"><Setter Property="VerticalAlignment" Value="Center"/><Setter Property="TextTrimming" Value="CharacterEllipsis"/></Style>
+ <Style x:Key="muted" TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}"><Setter Property="Foreground" Value="{StaticResource sub}"/><Setter Property="FontSize" Value="12.5"/></Style>
+ <Style x:Key="label" TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}"><Setter Property="FontWeight" Value="SemiBold"/><Setter Property="FontSize" Value="14"/></Style>
+ <Style TargetType="Button">
+  <Setter Property="Background" Value="White"/><Setter Property="BorderBrush" Value="#C9D5DF"/><Setter Property="BorderThickness" Value="1"/><Setter Property="Foreground" Value="{StaticResource ink}"/><Setter Property="Padding" Value="13,7"/><Setter Property="Cursor" Value="Hand"/><Setter Property="FontWeight" Value="SemiBold"/><Setter Property="FontSize" Value="13"/>
+  <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button">
+   <Border x:Name="box" CornerRadius="7" Background="{TemplateBinding Background}" Padding="{TemplateBinding Padding}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}"><ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" RecognizesAccessKey="True"/></Border>
+   <ControlTemplate.Triggers>
+    <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="box" Property="BorderBrush" Value="#00A894"/><Setter TargetName="box" Property="Opacity" Value=".79"/></Trigger>
+    <Trigger Property="IsPressed" Value="True"><Setter TargetName="box" Property="Opacity" Value=".59"/></Trigger>
+    <Trigger Property="IsEnabled" Value="False"><Setter TargetName="box" Property="Opacity" Value=".42"/></Trigger>
+    <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="box" Property="BorderBrush" Value="#348AFE"/></Trigger>
+   </ControlTemplate.Triggers>
+  </ControlTemplate></Setter.Value></Setter>
+ </Style>
+ <Style x:Key="bare" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}"><Setter Property="Background" Value="Transparent"/><Setter Property="BorderBrush" Value="Transparent"/><Setter Property="Padding" Value="6,4"/><Setter Property="Foreground" Value="{StaticResource accent}"/></Style>
+ <Style x:Key="main" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}"><Setter Property="Background" Value="{StaticResource accent}"/><Setter Property="Foreground" Value="White"/><Setter Property="BorderBrush" Value="{StaticResource accent}"/><Setter Property="FontSize" Value="15"/><Setter Property="Height" Value="43"/></Style>
+ <Style TargetType="TextBox"><Setter Property="VerticalContentAlignment" Value="Center"/><Setter Property="Padding" Value="8,2"/><Setter Property="Background" Value="White"/><Setter Property="Foreground" Value="{StaticResource ink}"/><Setter Property="BorderBrush" Value="#CCD7E1"/><Setter Property="Height" Value="34"/><Setter Property="Template"><Setter.Value><ControlTemplate TargetType="TextBox">
+ <Border x:Name="box" BorderThickness="1" BorderBrush="{TemplateBinding BorderBrush}" CornerRadius="6" Background="{TemplateBinding Background}"><ScrollViewer x:Name="PART_ContentHost" VerticalAlignment="Center"/></Border>
+ <ControlTemplate.Triggers><Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="box" Property="BorderBrush" Value="{StaticResource accent}"/></Trigger></ControlTemplate.Triggers>
+ </ControlTemplate></Setter.Value></Setter></Style>
+ <Style TargetType="ComboBox"><Setter Property="MinHeight" Value="34"/><Setter Property="FontSize" Value="13"/>
+ <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ComboBox"><Grid>
+  <ToggleButton Focusable="False" IsChecked="{Binding IsDropDownOpen,Mode=TwoWay,RelativeSource={RelativeSource TemplatedParent}}" ClickMode="Press">
+  <ToggleButton.Template><ControlTemplate TargetType="ToggleButton"><Border x:Name="bg" CornerRadius="6" BorderThickness="1" BorderBrush="#CCD7E1" Background="White"><TextBlock VerticalAlignment="Center" FontFamily="Segoe Fluent Icons" Text="&#xE70D;" FontSize="11" Margin="0,0,11,0" HorizontalAlignment="Right"/></Border>
+  <ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="bg" Property="BorderBrush" Value="{StaticResource accent}"/></Trigger></ControlTemplate.Triggers></ControlTemplate></ToggleButton.Template>
+  </ToggleButton>
+  <ContentPresenter Content="{TemplateBinding SelectionBoxItem}" Margin="11,0,28,0" VerticalAlignment="Center" IsHitTestVisible="False"/>
+  <Popup Name="PART_Popup" Placement="Bottom" IsOpen="{TemplateBinding IsDropDownOpen}" AllowsTransparency="True" Focusable="False">
+  <Border Background="White" Padding="4" BorderBrush="#B6C6D3" BorderThickness="1" CornerRadius="6" MinWidth="{Binding ActualWidth,RelativeSource={RelativeSource TemplatedParent}}"><ScrollViewer MaxHeight="270"><ItemsPresenter/></ScrollViewer></Border>
+  </Popup></Grid></ControlTemplate></Setter.Value></Setter>
+ </Style>
+ <Style TargetType="ComboBoxItem"><Setter Property="Padding" Value="10,7"/></Style>
+ <Style TargetType="ListBox">
+  <Setter Property="Background" Value="Transparent"/><Setter Property="HorizontalContentAlignment" Value="Stretch"/><Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Disabled"/><Setter Property="BorderThickness" Value="0"/><Setter Property="Padding" Value="0"/>
+  <Setter Property="VirtualizingPanel.IsVirtualizing" Value="True"/><Setter Property="VirtualizingPanel.VirtualizationMode" Value="Recycling"/><Setter Property="VirtualizingPanel.ScrollUnit" Value="Pixel"/>
+ </Style>
+ <Style TargetType="ListBoxItem"><Setter Property="Width" Value="{Binding Path=ActualWidth,RelativeSource={RelativeSource AncestorType={x:Type ScrollContentPresenter}}}"/><Setter Property="HorizontalContentAlignment" Value="Stretch"/><Setter Property="Foreground" Value="{StaticResource ink}"/><Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ListBoxItem">
+  <Border x:Name="item" BorderBrush="Transparent" BorderThickness="3,0,0,0" Background="Transparent"><ContentPresenter/></Border>
+  <ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="item" Property="Background" Value="#F2F6FA"/></Trigger>
+  <Trigger Property="IsSelected" Value="True"><Setter TargetName="item" Property="Background" Value="#E4F5F1"/><Setter TargetName="item" Property="BorderBrush" Value="#008B79"/></Trigger></ControlTemplate.Triggers>
+ </ControlTemplate></Setter.Value></Setter></Style>
+ <Style TargetType="CheckBox"><Setter Property="VerticalContentAlignment" Value="Center"/><Setter Property="FontSize" Value="13.5"/><Setter Property="Foreground" Value="{StaticResource ink}"/><Setter Property="Margin" Value="0,9,0,0"/></Style>
+ <Style x:Key="num" TargetType="TextBlock"><Setter Property="FontWeight" Value="SemiBold"/><Setter Property="FontSize" Value="26"/><Setter Property="TextTrimming" Value="CharacterEllipsis"/></Style>
+</Window.Resources>
+<Grid Background="White" Name="Layout">
+ <Grid.RowDefinitions><RowDefinition Height="70" Name="TopRow"/><RowDefinition/><RowDefinition Height="42" Name="BottomRow"/></Grid.RowDefinitions>
+ <Border BorderBrush="{StaticResource edge}" BorderThickness="0,0,0,1" Padding="23,0"><DockPanel>
+ <StackPanel Orientation="Horizontal" DockPanel.Dock="Right">
+   <Button Name="Help" Content="How it works" Style="{StaticResource bare}" Margin="0,0,15,0" Height="33"/>
+   <Button Name="Export" IsEnabled="False" Height="35"><StackPanel Orientation="Horizontal"><TextBlock FontFamily="Segoe Fluent Icons" Text="&#xE896;" Margin="0,0,9,0"/><TextBlock Text="Export CSV"/></StackPanel></Button>
+ </StackPanel>
+ <StackPanel Orientation="Horizontal">
+ <Border Width="36" Height="36" CornerRadius="10" Background="#006E62"><Canvas Width="36" Height="36">
+  <Rectangle Canvas.Left="8" Canvas.Top="7" Width="14" Height="18" RadiusX="3" RadiusY="3" Stroke="#A5F4D4" StrokeThickness="2"/>
+  <Rectangle Canvas.Left="14" Canvas.Top="12" Width="14" Height="18" RadiusX="3" RadiusY="3" Fill="#006E62" Stroke="White" StrokeThickness="2"/>
+  <Path Data="M17.5 21 L20 23.5 24.8 18.6" Stroke="White" StrokeThickness="2" StrokeLineJoin="Round"/>
+ </Canvas></Border>
+ <TextBlock Text="Twincheck" FontSize="22" FontWeight="SemiBold" Margin="11,0,0,1"/>
+ <Border Background="#EDF4F7" CornerRadius="5" Margin="16,0,0,0" Padding="9,4" VerticalAlignment="Center"><StackPanel Orientation="Horizontal"><TextBlock Text="&#xE72E;" FontFamily="Segoe Fluent Icons" Foreground="#426078" FontSize="12"/><TextBlock Text="Read-only" Margin="6,0,0,0" FontSize="12" FontWeight="SemiBold" Foreground="#426078"/></StackPanel></Border>
+ </StackPanel>
+ </DockPanel></Border>
+ <Grid Grid.Row="1">
+ <Grid.ColumnDefinitions><ColumnDefinition Width="286"/><ColumnDefinition/></Grid.ColumnDefinitions>
+ <Border Name="Sidebar" Background="#F6F8FB" BorderBrush="{StaticResource edge}" BorderThickness="0,0,1,0" Padding="21,16,21,18">
+ <Grid>
+  <Grid.RowDefinitions><RowDefinition/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+  <Grid Name="Settings"><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+   <StackPanel>
+    <DockPanel><Button Name="Clear" Content="Clear" DockPanel.Dock="Right" Style="{StaticResource bare}" Visibility="Hidden"/><TextBlock Name="FolderTitle" Text="Scan folders" FontSize="16" FontWeight="SemiBold"/></DockPanel>
+    <Button Name="Add" Height="38" Margin="0,11,0,9"><StackPanel Orientation="Horizontal"><TextBlock Text="&#xE710;" FontFamily="Segoe Fluent Icons" Margin="0,0,9,0"/><TextBlock Text="Add folders"/></StackPanel></Button>
+   </StackPanel>
+   <Grid Grid.Row="1">
+    <TextBlock Name="DropTip" Text="Or drag folders here from Explorer" HorizontalAlignment="Center" TextAlignment="Center" Style="{StaticResource muted}" TextWrapping="Wrap"/>
+    <ListBox Name="Roots" AutomationProperties.Name="Folders to scan"><ListBox.ItemTemplate><DataTemplate>
+     <Border Background="White" BorderThickness="1" BorderBrush="#DFE6EE" CornerRadius="7" Padding="9,7,5,7" Margin="0,1,1,4">
+     <DockPanel ToolTip="{Binding Full}">
+      <Button Tag="remove" DockPanel.Dock="Right" Content="&#xE711;" FontSize="11" FontFamily="Segoe Fluent Icons" ToolTip="Remove from scan" AutomationProperties.Name="Remove from scan" Style="{StaticResource bare}" Height="28"/>
+      <TextBlock Text="&#xE8B7;" FontFamily="Segoe Fluent Icons" Foreground="#B47923" Margin="0,0,9,0" FontSize="17"/>
+      <StackPanel><TextBlock Text="{Binding Name}" FontSize="13" FontWeight="SemiBold"/><TextBlock Text="{Binding ShortPath}" Style="{StaticResource muted}" FontSize="11.5"/></StackPanel>
+     </DockPanel></Border>
+    </DataTemplate></ListBox.ItemTemplate></ListBox>
+   </Grid>
+   <StackPanel Grid.Row="2">
+   <Border Name="Divide" Background="{StaticResource edge}" Height="1" Margin="0,13,0,15"/>
+   <TextBlock Text="Compare by" Style="{StaticResource label}" Margin="0,0,0,7"/>
+   <ComboBox Name="Mode" SelectedIndex="0" AutomationProperties.Name="Compare by">
+    <ComboBoxItem>Exact content</ComboBoxItem><ComboBoxItem>File name + size</ComboBoxItem><ComboBoxItem>File name</ComboBoxItem><ComboBoxItem>File size</ComboBoxItem>
+   </ComboBox>
+   <TextBlock Name="ModeHint" Style="{StaticResource muted}" TextWrapping="Wrap" Margin="0,7,0,12" MinHeight="36"/>
+   <TextBlock Text="Minimum file size" Style="{StaticResource label}" Margin="0,0,0,7"/>
+   <DockPanel Margin="0,0,0,4">
+    <ComboBox Name="Units" Width="87" DockPanel.Dock="Right" Margin="8,0,0,0" SelectedIndex="0" AutomationProperties.Name="Size unit"><ComboBoxItem>Bytes</ComboBoxItem><ComboBoxItem>KB</ComboBoxItem><ComboBoxItem>MB</ComboBoxItem><ComboBoxItem>GB</ComboBoxItem></ComboBox>
+    <TextBox Name="MinSize" Text="0" MaxLength="20" AutomationProperties.Name="Minimum file size"/>
+   </DockPanel>
+   <CheckBox Name="Recursive" IsChecked="True" Content="Include subfolders"/>
+   <CheckBox Name="HiddenFiles" IsChecked="True" Content="Include hidden and system files"/>
+   </StackPanel>
+  </Grid>
+  <Button Grid.Row="1" Name="Scan" Style="{StaticResource main}" Margin="0,18,0,0"><StackPanel Orientation="Horizontal"><TextBlock Name="ScanIcon" Text="&#xE721;" FontFamily="Segoe Fluent Icons" Margin="0,0,10,0"/><TextBlock Name="ScanLabel" Text="Start scan"/></StackPanel></Button>
+ </Grid>
+ </Border>
+ <Grid Grid.Column="1" Margin="25,0,25,13">
+  <Grid.RowDefinitions><RowDefinition Height="94" Name="StatsRow"/><RowDefinition/></Grid.RowDefinitions>
+  <Border BorderBrush="{StaticResource edge}" BorderThickness="0,0,0,1"><UniformGrid Rows="1">
+   <StackPanel VerticalAlignment="Center"><TextBlock Text="Files scanned" Style="{StaticResource muted}"/><TextBlock Name="FileCount" Text="0" Style="{StaticResource num}"/></StackPanel>
+   <StackPanel VerticalAlignment="Center"><TextBlock Name="GroupCaption" Text="Duplicate groups" Style="{StaticResource muted}"/><TextBlock Name="GroupCount" Text="0" Style="{StaticResource num}"/></StackPanel>
+   <StackPanel VerticalAlignment="Center"><TextBlock Text="Potential savings" ToolTip="Logical size of extra exact copies, keeping one per group. Actual space freed may vary." Style="{StaticResource muted}"/><TextBlock Name="Saving" Text="0 B" Style="{StaticResource num}" Foreground="{StaticResource accent}"/></StackPanel>
+  </UniformGrid></Border>
+  <StackPanel Name="Empty" Grid.Row="1" VerticalAlignment="Center" HorizontalAlignment="Center" Width="490" Margin="0,0,0,15">
+   <Viewbox Width="154" Height="126" Margin="0,0,0,17"><Canvas Width="160" Height="132">
+    <Ellipse Width="126" Height="119" Canvas.Left="18" Canvas.Top="6" Fill="#E6F6F2"/>
+    <Path Data="M 16 62 L 23 62 M 19.5 58.5 L 19.5 65.5 M 132 18 L 142 18 M 137 13 L 137 23" Stroke="#00A28C" StrokeThickness="2.4" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+    <Canvas Canvas.Left="37" Canvas.Top="24"><Canvas.RenderTransform><RotateTransform Angle="-10" CenterX="28" CenterY="36"/></Canvas.RenderTransform>
+     <Rectangle Width="56" Height="73" Fill="#A3E3D3" RadiusX="7" RadiusY="7" Stroke="#157D72" StrokeThickness="2.6"/>
+     <Path Data="M12 22 H43 M12 33 H43 M12 44 H32" Stroke="#157D72" StrokeThickness="3" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+    </Canvas>
+    <Canvas Canvas.Left="66" Canvas.Top="31"><Canvas.RenderTransform><RotateTransform Angle="7" CenterX="28" CenterY="36"/></Canvas.RenderTransform>
+     <Rectangle Width="56" Height="73" Fill="White" RadiusX="7" RadiusY="7" Stroke="#153C50" StrokeThickness="2.6"/>
+     <Path Data="M12 22 H43 M12 33 H43 M12 44 H32" Stroke="#54829A" StrokeThickness="3" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+    </Canvas>
+    <Path Data="M124 98 L141 115" Stroke="#153C50" StrokeThickness="8" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+    <Ellipse Canvas.Left="89" Canvas.Top="64" Width="41" Height="41" Fill="White" Stroke="#153C50" StrokeThickness="4"/>
+    <Path Data="M100 85 L107 92 119 78" Stroke="#008876" StrokeThickness="4" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+   </Canvas></Viewbox>
+   <TextBlock Name="EmptyTitle" FontSize="24" FontWeight="SemiBold" HorizontalAlignment="Center" Text="Find duplicate files"/>
+   <TextBlock Name="EmptyText" Margin="0,9,0,20" TextAlignment="Center" FontSize="14" Foreground="{StaticResource sub}" TextWrapping="Wrap" LineHeight="22" MaxWidth="415"/>
+   <Button Name="MainAction" Style="{StaticResource main}" Content="Choose folders" HorizontalAlignment="Center" Padding="24,0" FontSize="14" Height="39"/>
+   <ProgressBar Name="Progress" Minimum="0" Maximum="100" Visibility="Collapsed" Width="380" Height="6" Foreground="{StaticResource accent}"/>
+   <TextBlock Name="Current" HorizontalAlignment="Center" Margin="0,10,0,0" MaxWidth="460" Style="{StaticResource muted}"/>
+  </StackPanel>
+  <Grid Name="Results" Grid.Row="1" Visibility="Collapsed">
+   <Grid.RowDefinitions><RowDefinition Height="61"/><RowDefinition Height="30"/><RowDefinition Height="3*" MinHeight="75"/><RowDefinition Height="9"/><RowDefinition Height="2*" MinHeight="146"/></Grid.RowDefinitions>
+   <DockPanel>
+    <ComboBox DockPanel.Dock="Right" SelectedIndex="0" Name="Sort" Width="155" Height="34" VerticalAlignment="Center" Margin="10,0,0,0" AutomationProperties.Name="Sort results">
+     <ComboBoxItem>Largest savings</ComboBoxItem><ComboBoxItem>Largest file</ComboBoxItem><ComboBoxItem>Most files</ComboBoxItem><ComboBoxItem>File name A–Z</ComboBoxItem>
+    </ComboBox>
+    <Grid DockPanel.Dock="Right" Width="201">
+     <TextBox Name="Search" VerticalAlignment="Center" Padding="30,0,24,0" AutomationProperties.Name="Search name, path or hash"/>
+     <TextBlock IsHitTestVisible="False" Text="&#xE721;" FontFamily="Segoe Fluent Icons" Margin="10,0,0,0" Foreground="{StaticResource sub}"/>
+     <TextBlock Name="Placeholder" Text="Name, path or hash" FontSize="12" Margin="31,0,0,0" IsHitTestVisible="False" Foreground="{StaticResource sub}"/>
+     <Button Name="ResetSearch" Visibility="Collapsed" Style="{StaticResource bare}" FontFamily="Segoe Fluent Icons" FontSize="10" Content="&#xE711;" ToolTip="Clear search" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,3,0"/>
+    </Grid>
+    <TextBlock Name="ListTitle" Text="Verified groups" FontWeight="SemiBold" FontSize="16"/>
+   </DockPanel>
+   <Border Grid.Row="1" Background="#F1F5F8" CornerRadius="5">
+    <Grid Margin="16,0,28,0"><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="92"/><ColumnDefinition Width="60"/><ColumnDefinition Width="100"/></Grid.ColumnDefinitions>
+     <TextBlock Text="File name" Style="{StaticResource muted}"/>
+     <TextBlock Grid.Column="1" TextAlignment="Right" Text="Size each" Style="{StaticResource muted}"/>
+     <TextBlock Grid.Column="2" TextAlignment="Right" Text="Files" Style="{StaticResource muted}"/>
+     <TextBlock Grid.Column="3" TextAlignment="Right" Text="Extra size" Style="{StaticResource muted}"/>
+    </Grid>
+   </Border>
+   <ListBox Name="Groups" Grid.Row="2" ScrollViewer.VerticalScrollBarVisibility="Visible" AutomationProperties.Name="Matching groups">
+    <ListBox.ItemTemplate><DataTemplate>
+     <Border BorderThickness="0,0,0,1" BorderBrush="#EAF0F4" Padding="12,7,11,7">
+      <Grid><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="92"/><ColumnDefinition Width="60"/><ColumnDefinition Width="100"/></Grid.ColumnDefinitions>
+       <DockPanel>
+        <TextBlock FontFamily="Segoe Fluent Icons" Text="&#xE8C8;" FontSize="17" Foreground="{StaticResource accent}" Margin="0,0,12,0"/>
+        <StackPanel><TextBlock Text="{Binding Title}" ToolTip="{Binding Title}" FontWeight="SemiBold" Margin="0,0,5,0"/><TextBlock Text="{Binding Subtitle}" ToolTip="{Binding Subtitle}" Margin="0,1,5,0" Style="{StaticResource muted}"/></StackPanel>
+       </DockPanel>
+       <TextBlock Grid.Column="1" TextAlignment="Right" Text="{Binding DisplaySize}" FontSize="13"/>
+       <TextBlock Grid.Column="2" TextAlignment="Right" Text="{Binding HowMany}" FontSize="13"/>
+       <TextBlock Grid.Column="3" TextAlignment="Right" Text="{Binding DisplayExtra}" FontSize="13" Foreground="{StaticResource accent}" FontWeight="SemiBold"/>
+      </Grid>
+     </Border>
+    </DataTemplate></ListBox.ItemTemplate>
+   </ListBox>
+   <TextBlock Name="NoHits" Grid.Row="2" Text="No groups match your search." Foreground="{StaticResource sub}" Visibility="Collapsed" HorizontalAlignment="Center"/>
+   <GridSplitter Grid.Row="3" Height="9" HorizontalAlignment="Stretch" VerticalAlignment="Center" ResizeDirection="Rows" Background="#E9EFF3" ShowsPreview="True"/>
+   <Grid Grid.Row="4"><Grid.RowDefinitions><RowDefinition Height="44"/><RowDefinition Height="Auto"/><RowDefinition/></Grid.RowDefinitions>
+    <DockPanel>
+     <Button Name="CopyPath" DockPanel.Dock="Right" Style="{StaticResource bare}" Content="Copy path" ToolTip="Copy the selected file paths (Ctrl+C)" VerticalAlignment="Center"/>
+     <Button Name="CopyHash" DockPanel.Dock="Right" Style="{StaticResource bare}" Content="Copy SHA-256" Margin="0,0,9,0" VerticalAlignment="Center"/>
+     <TextBlock Name="Locations" FontSize="15" FontWeight="SemiBold"/>
+    </DockPanel>
+    <TextBlock Name="Hash" Grid.Row="1" FontFamily="Consolas" FontSize="12" Margin="0,0,0,7" Foreground="#42637B"/>
+    <ListBox Grid.Row="2" Name="Files" SelectionMode="Extended" AutomationProperties.Name="Locations and last modified dates">
+     <ListBox.ItemTemplate><DataTemplate>
+      <Border BorderBrush="#EAF0F4" BorderThickness="0,0,0,1" Padding="10,6,5,6" ToolTip="{Binding Full}">
+       <DockPanel>
+        <Button DockPanel.Dock="Right" Style="{StaticResource bare}" Tag="show" FontFamily="Segoe Fluent Icons" FontSize="16" Content="&#xE838;" ToolTip="Show in File Explorer" AutomationProperties.Name="Show in File Explorer" VerticalAlignment="Center"/>
+        <StackPanel DockPanel.Dock="Right" HorizontalAlignment="Right" Width="155" Margin="6,0,11,0"><TextBlock Text="{Binding DisplaySize}" ToolTip="{Binding Bytes}" HorizontalAlignment="Right" FontSize="12.5"/><TextBlock Text="{Binding Date}" ToolTip="Last modified" HorizontalAlignment="Right" Style="{StaticResource muted}"/></StackPanel>
+        <StackPanel><TextBlock Text="{Binding Name}" ToolTip="{Binding Full}" FontWeight="SemiBold" FontSize="13"/><TextBlock Text="{Binding Detail}" Margin="0,1,0,0" Style="{StaticResource muted}"/></StackPanel>
+       </DockPanel>
+      </Border>
+     </DataTemplate></ListBox.ItemTemplate>
+    </ListBox>
+   </Grid>
+  </Grid>
+ </Grid></Grid>
+ <Border Grid.Row="2" BorderBrush="{StaticResource edge}" BorderThickness="0,1,0,0" Padding="23,0" Background="#FBFCFD">
+  <DockPanel>
+   <Button Name="Skipped" DockPanel.Dock="Right" Style="{StaticResource bare}" Visibility="Collapsed"/>
+   <Ellipse Width="7" Height="7" Fill="#079482" Margin="0,0,10,0"/>
+   <TextBlock Name="Status" Style="{StaticResource muted}" Text="Ready  ·  Scans run locally. No files are moved or deleted."/>
+  </DockPanel>
+ </Border>
+</Grid>
+</Window>
