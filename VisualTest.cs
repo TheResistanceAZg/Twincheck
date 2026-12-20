@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.IO;
 using System.Windows;
 using System.Windows.Media;
@@ -7,6 +7,10 @@ using System.Windows.Controls;
 using System.Windows.Threading;
 using System.Threading;
 using Twincheck;
+using System.Runtime.InteropServices;
+using System.Text;
+using System.Collections.Generic;
+using System.Linq;
 class UiTest {
 static readonly string Screens=Directory.CreateDirectory("ui-check-"+Guid.NewGuid().ToString("N")).FullName;
 static void Wait(int ms){
@@ -45,6 +49,59 @@ static void Photo(Window w,string name) {
  bmp.Render(root);
  var enc=new PngBitmapEncoder();enc.Frames.Add(BitmapFrame.Create(bmp));
  using(var str=File.Create(Path.Combine(Screens,name+".png")))enc.Save(str);
+}
+[DllImport("shell32.dll",CharSet=CharSet.Unicode,ExactSpelling=true)]
+static extern bool SHGetPathFromIDListW(IntPtr pidl,StringBuilder path);
+static void ClickAll(App ui){
+ var btn=ui.Get<Button>("OpenAll");
+ Require(btn.IsVisible && btn.IsEnabled,"Bulk button available");
+ btn.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+ for(int i=0;i<100 && ui.Get<TextBlock>("OpenAllLabel").Text=="Stop opening";i++)Wait(50);
+ Require(ui.Get<TextBlock>("OpenAllLabel").Text!="Stop opening","Shell worker finished");
+}
+static void CheckOpening(App ui,string tmp){
+ var dirs=new[]{"Desktop","Backup 1","Backup 2"}.Select(n=>Directory.CreateDirectory(Path.Combine(tmp,n)).FullName).ToArray();
+ var data=new List<Entry>();
+ foreach(var dir in dirs){
+   var f=new Entry{Dir=dir, Name="Solar Panel Proposal.pptx",Size=6, Time=DateTime.UtcNow.ToFileTimeUtc()};
+   File.WriteAllText(f.Full,"sample");data.Add(f);
+ }
+ var calls=new Dictionary<string,int>(StringComparer.OrdinalIgnoreCase);
+ // Exercise the native shell IDs and the button without opening Explorer on the test desktop.
+ ui.ExplorerSelection=(folder,count,ids,flags)=>{
+   var path=new StringBuilder(1024);
+   if(!SHGetPathFromIDListW(folder,path)) throw new Exception("Invalid folder PIDL");
+   if(flags!=0 || ids.Length!=count || ids.Any(x=>x==IntPtr.Zero||Marshal.ReadInt16(x)<=0))throw new Exception("Invalid child list");
+   calls.Add(path.ToString(),(int)count);return 0;
+ };
+ ui.Get<ComboBox>("Mode").SelectedIndex=(int)MatchMode.NameAndContent;
+ var result=new Result{Mode=MatchMode.NameAndContent,Files=3,Hashed=3,Extra=12};
+ result.Groups.Add(new Match(data,new string('b',64)));
+ ui.Present(result,TimeSpan.Zero);
+ Wait(180);
+ Require(ui.Get<TextBlock>("OpenAllLabel").Text=="Open all folders (3)","Three-folder label");
+ ClickAll(ui);
+ Require(calls.Count==3 && dirs.All(p=>calls[p]==1) && ui.Get<TextBlock>("FolderStatus").Text=="Opened 3 folders","One request per folder for three matching files");
+ calls.Clear();
+ var second=new Entry{Dir=dirs[0],Name="Proposal backup.pptx",Size=6,Time=DateTime.UtcNow.ToFileTimeUtc()};
+ File.WriteAllText(second.Full,"sample");
+ ui.Get<ComboBox>("Mode").SelectedIndex=(int)MatchMode.Exact;
+ var batch=new Result{Mode=MatchMode.Exact,Files=4,Hashed=4,Extra=18};
+ batch.Groups.Add(new Match(data.Concat(new[]{second}).ToList(),new string('b',64)));
+ ui.Present(batch,TimeSpan.Zero); Wait(180);ClickAll(ui);
+ Require(calls.Count==3 && calls[dirs[0]]==2,"Shared folder opens once with both files selected");
+ calls.Clear();
+ File.Delete(second.Full);
+ File.Delete(data.First(f=>f.Dir==dirs[1]).Full);
+ ClickAll(ui);
+ Require(calls.Count==2 && calls[dirs[0]]==1 && ui.Get<TextBlock>("FolderStatus").Text.Contains("1 unavailable") && ui.Get<TextBlock>("FolderStatus").Text.Contains("1 file skipped"),"Missing files do not block remaining folders");
+ calls.Clear();
+ var single=new Result{Mode=MatchMode.Exact,Files=2,Hashed=2,Extra=6};
+ File.WriteAllText(second.Full,"sample");
+ single.Groups.Add(new Match(new List<Entry>{data.First(f=>f.Dir==dirs[0]),second},new string('b',64)));
+ ui.Present(single,TimeSpan.Zero);Wait(180);
+ Require(ui.Get<TextBlock>("OpenAllLabel").Text=="Open folder","Single folder label");
+ ClickAll(ui);Require(calls.Count==1 && calls[dirs[0]]==2,"Single-folder group selects all copies");
 }
 [STAThread]static int Main(){
  try{
@@ -89,6 +146,7 @@ static void Photo(Window w,string name) {
    for(int t=0;t<100&&!ui.Get<Button>("Export").IsEnabled;t++)Wait(100);
    Require(groups.Items.Count==4 && ui.Get<TextBlock>("Saving").Text=="—","Metadata results");
    Photo(w,"metadata");CheckPaths(ui.Get<ListBox>("Files"),true);
+   CheckOpening(ui,tmp);
    ui.Get<TextBox>("MinSize").Text="3000000";ui.Scan();Wait(500);
    Require(ui.Get<TextBlock>("EmptyTitle").Text=="No files scanned","Empty scan");
  }finally{Directory.Delete(tmp,true);}
@@ -96,3 +154,4 @@ static void Photo(Window w,string name) {
  }catch(Exception ex){Console.WriteLine(ex.ToString());return 1;}
 }
 }
+

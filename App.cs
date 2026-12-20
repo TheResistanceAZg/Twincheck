@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Linq;
 using System.IO;
 using System.Collections.Generic;
@@ -13,14 +13,15 @@ using System.Windows.Controls.Primitives;
 using System.Windows.Markup;
 using System.Windows.Threading;
 using System.Reflection;
+using System.Runtime.InteropServices;
 using Microsoft.Win32;
 
 [assembly:System.Runtime.Versioning.TargetFramework(".NETFramework,Version=v4.8")]
 [assembly:AssemblyTitle("Twincheck")]
 [assembly:AssemblyDescription("Local duplicate file finder for Windows")]
 [assembly:AssemblyProduct("Twincheck")]
-[assembly:AssemblyVersion("1.2.0.0")]
-[assembly:AssemblyFileVersion("1.2.0.0")]
+[assembly:AssemblyVersion("1.3.0.0")]
+[assembly:AssemblyFileVersion("1.3.0.0")]
 namespace Twincheck {
 class App {
     internal Window w;
@@ -36,6 +37,9 @@ class App {
     Result result;
     DispatcherTimer debounce;
     bool busy,configuring;
+    internal Folders.ShowSelection ExplorerSelection=Folders.SHOpenFolderAndSelectItems;
+    List<IGrouping<string,Entry>> locations;
+    CancellationTokenSource opening;
     static readonly string[] Hints={
         "Match the full file name, including case and extension, then verify every byte.",
         "Ignore file names. Renamed copies and repeated screenshots can match.",
@@ -71,6 +75,7 @@ class App {
         Btn("Scan").Click+=(s,e)=>{if(busy)Cancel();else Scan();};
         Btn("Help").Click+=(s,e)=>Help();
         Btn("CopyHash").Click+=(s,e)=>{var m=groups.SelectedItem as Match;if(m!=null && m.Hash!=null)Copy(m.Hash);};
+        Btn("OpenAll").Click+=(s,e)=>OpenLocations();
         Btn("CopyPath").Click+=(s,e)=>CopyPaths();
         Btn("Export").Click+=(s,e)=>Save(false);
         Btn("Skipped").Click+=(s,e)=>ShowIssues();
@@ -78,7 +83,7 @@ class App {
         w.AddHandler(ButtonBase.ClickEvent,new RoutedEventHandler(HandleRow));
         w.PreviewDragOver+=(s,e)=>{e.Effects=!busy&&e.Data.GetDataPresent(DataFormats.FileDrop)?DragDropEffects.Copy:DragDropEffects.None;e.Handled=true;};
         w.PreviewDrop+=(s,e)=>{if(!busy&&e.Data.GetDataPresent(DataFormats.FileDrop))AddPaths((string[])e.Data.GetData(DataFormats.FileDrop));e.Handled=true;};
-        w.Closing+=(s,e)=>{Cancel();StopFiltering();};
+        w.Closing+=(s,e)=>{Cancel();StopFiltering();if(opening!=null)opening.Cancel();};
         w.PreviewKeyDown+=(s,e)=>{
             if(e.Key==Key.Escape&&busy){Cancel();e.Handled=true;}
             else if(Keyboard.Modifiers==ModifierKeys.Control){
@@ -124,7 +129,7 @@ class App {
     }
     void Info(string msg){MessageBox.Show(w,msg,"Twincheck",MessageBoxButton.OK,MessageBoxImage.Information);}
     void Help(){
-        Info("1. Add folders or whole drives with Ctrl+O, or drop folders into the window. The scan checks both within and across them.\n\n2. Same name + exact content requires matching file names, including capitalization and extensions. Exact content (any name) also finds renamed copies. Both check size, SHA-256 and every byte. Other modes only compare properties.\n\n3. Select a group to review all locations. Double-click a file to reveal it in Explorer. Ctrl+C copies selected paths. Ctrl+F searches. Export CSV saves all files in the visible groups.\n\nSavings count extra logical bytes after keeping one copy. Disk allocation may differ. Review backups and app dependencies before making changes in Explorer.\n\nLinks, cloud-only files and unreadable items may be skipped. Review the skipped list after scanning. Escape stops a scan. Twincheck never deletes files.");
+        Info("1. Add folders or whole drives with Ctrl+O, or drop folders into the window. The scan checks both within and across them.\n\n2. Same name + exact content requires matching file names, including capitalization and extensions. Exact content (any name) also finds renamed copies. Both check size, SHA-256 and every byte. Other modes only compare properties.\n\n3. Select a group and click Open all folders to reveal its files in Explorer, once per folder. Double-click one file to reveal it separately. Ctrl+C copies selected paths. Ctrl+F searches. Export CSV saves all files in the visible groups.\n\nSavings count extra logical bytes after keeping one copy. Disk allocation may differ. Review backups and app dependencies before making changes in Explorer.\n\nLinks, cloud-only files and unreadable items may be skipped. Review the skipped list after scanning. Escape stops a scan. Twincheck never deletes files.");
     }
     void Reveal(Entry f){if(f!=null)try{Folders.Reveal(f.Full);}catch(Exception ex){Info(ex.Message);}}
     void Copy(string value){try{Clipboard.SetText(value);Txt("Status").Text="Copied to the clipboard.";}catch(Exception ex){Info(ex.Message);}}
@@ -156,6 +161,7 @@ class App {
     void StopFiltering(){debounce.Stop();if(filter!=null){filter.Cancel();filter=null;}}
     void Reset(){
         if(busy)return;
+        if(opening!=null)opening.Cancel();
         StopFiltering();result=null;view=new List<Match>();groups.ItemsSource=null;files.ItemsSource=null;
         configuring=true;search.Clear();
         bool exact=SelectedMode.ChecksContent();
@@ -252,9 +258,73 @@ class App {
         }catch(OperationCanceledException){}
         finally{if(source==filter)filter=null;source.Dispose();}
     }
+    void RefreshOpenButton(){
+        if(locations==null)return;
+        bool running=opening!=null;
+        string label=running?"Stop opening":locations.Count==1?"Open folder":"Open all folders ("+Format.Count(locations.Count)+")";
+        Txt("OpenAllLabel").Text=label;
+        Btn("OpenAll").ToolTip=running?"Stop opening additional folders":"Show every file in this group in Explorer, once per folder";
+        System.Windows.Automation.AutomationProperties.SetName(Btn("OpenAll"),label);
+    }
+    async void OpenLocations(){
+        if(opening!=null){opening.Cancel();return;}
+        var batch=locations;
+        if(batch==null||batch.Count==0)return;
+        if(batch.Count>10 && MessageBox.Show(w,"Open "+Format.Count(batch.Count)+" folders in File Explorer? This may open many windows.",
+            "Twincheck",MessageBoxButton.YesNo,MessageBoxImage.Question,MessageBoxResult.No)!=MessageBoxResult.Yes)return;
+        var cancel=opening=new CancellationTokenSource();
+        RefreshOpenButton();
+        Txt("FolderStatus").Text="Opening in File Explorer…";
+        var completed=new TaskCompletionSource<bool>();
+        int opened=0,missing=0;
+        var failed=new List<string>();
+        var progress=new Progress<int>(count=>{
+            if(opening==cancel && batch==locations)Txt("FolderStatus").Text="Opening "+Format.Count(count)+" of "+Format.Count(batch.Count)+"…";
+        });
+        var worker=new Thread(()=>{
+            try{
+                // Shell APIs require COM initialization on the calling thread.
+                int hr=CoInitializeEx(IntPtr.Zero,2);
+                Marshal.ThrowExceptionForHR(hr);
+                try{
+                    foreach(var group in batch){
+                        if(cancel.IsCancellationRequested)break;
+                        ((IProgress<int>)progress).Report(opened+failed.Count+1);
+                        try{
+                            missing+=Folders.RevealLocation(group,ExplorerSelection);
+                            opened++;
+                        }catch(Exception e){failed.Add(group.Key+" — "+e.Message);}
+                        if(batch.Count>10 && cancel.Token.WaitHandle.WaitOne(130))break;
+                    }
+                }finally{CoUninitialize();}
+                completed.SetResult(true);
+            }catch(Exception e){completed.SetException(e);}
+        });
+        try{
+            worker.IsBackground=true;
+            worker.SetApartmentState(ApartmentState.STA);
+            worker.Start();
+            await completed.Task;
+            if(batch==locations){
+                string summary=(cancel.IsCancellationRequested?"Stopped. ":"")+"Opened "+Format.Count(opened)+(opened==1?" folder":" folders");
+                if(failed.Count>0)summary+=" · "+Format.Count(failed.Count)+" unavailable";
+                if(missing>0)summary+=" · "+Format.Count(missing)+(missing==1?" file skipped":" files skipped");
+                Txt("FolderStatus").Text=summary;
+                Txt("FolderStatus").ToolTip=failed.Count==0?summary:string.Join("\n",failed.Take(10));
+            }
+        }catch(Exception e){if(w.IsVisible)Info("Could not open the folders. "+e.Message);}
+        finally{opening=null;cancel.Dispose();RefreshOpenButton();}
+    }
+    [DllImport("ole32.dll")] static extern int CoInitializeEx(IntPtr reserved,uint flags);
+    [DllImport("ole32.dll")] static extern void CoUninitialize();
     void Details(){
         var m=groups.SelectedItem as Match;
         bool has=m!=null;
+        locations=has?Folders.Locations(m):null;
+        Show("AllLocations",has);
+        Txt("FolderStatus").Text="";
+        Txt("FolderStatus").ToolTip=null;
+        RefreshOpenButton();
         Show("CopyHash",has&&m.Hash!=null);Show("CopyPath",has);
         Txt("Locations").Text=!has?"":m.HowMany+(m.Hash==null?" possible matches":m.DifferentNames?" files · same content, different names":" files · same name and content");
         Txt("Hash").Text=!has?"":m.Hash==null?"Contents unverified. Choose a content mode to check every byte.":"SHA-256  "+m.Hash;
@@ -289,3 +359,4 @@ class App {
     }
 }
 }
+

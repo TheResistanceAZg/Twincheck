@@ -1,5 +1,5 @@
 ﻿<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
- Title="Twincheck 1.2   —   Duplicate file finder" Width="1170" Height="804" MinHeight="610" MinWidth="960" WindowStartupLocation="CenterScreen" FontFamily="Segoe UI" FontSize="14" Foreground="#152941" Background="White" UseLayoutRounding="True" TextOptions.TextFormattingMode="Display" AllowDrop="True">
+ Title="Twincheck 1.3   —   Duplicate file finder" Width="1170" Height="804" MinHeight="610" MinWidth="960" WindowStartupLocation="CenterScreen" FontFamily="Segoe UI" FontSize="14" Foreground="#152941" Background="White" UseLayoutRounding="True" TextOptions.TextFormattingMode="Display" AllowDrop="True">
 <Window.Resources>
  <SolidColorBrush x:Key="ink" Color="#152941"/><SolidColorBrush x:Key="sub" Color="#526781"/><SolidColorBrush x:Key="edge" Color="#DAE2E9"/>
  <SolidColorBrush x:Key="accent" Color="#006E62"/>
@@ -135,7 +135,7 @@
    <TextBlock Name="Current" HorizontalAlignment="Center" Margin="0,10,0,0" MaxWidth="460" Style="{StaticResource muted}"/>
   </StackPanel>
   <Grid Name="Results" Grid.Row="1" Visibility="Collapsed">
-   <Grid.RowDefinitions><RowDefinition Height="61"/><RowDefinition Height="30"/><RowDefinition Height="5*" MinHeight="75"/><RowDefinition Height="9"/><RowDefinition Height="4*" MinHeight="199"/></Grid.RowDefinitions>
+   <Grid.RowDefinitions><RowDefinition Height="55"/><RowDefinition Height="30"/><RowDefinition Height="5*" MinHeight="68"/><RowDefinition Height="9"/><RowDefinition Height="5*" MinHeight="238"/></Grid.RowDefinitions>
    <DockPanel>
     <ComboBox DockPanel.Dock="Right" SelectedIndex="0" Name="Sort" Width="155" Height="34" VerticalAlignment="Center" Margin="10,0,0,0" AutomationProperties.Name="Sort results">
      <ComboBoxItem>Largest savings</ComboBoxItem><ComboBoxItem>Largest file</ComboBoxItem><ComboBoxItem>Most files</ComboBoxItem><ComboBoxItem>File name A–Z</ComboBoxItem>
@@ -173,7 +173,7 @@
    </ListBox>
    <TextBlock Name="NoHits" Grid.Row="2" Text="No groups match your search." Foreground="{StaticResource sub}" Visibility="Collapsed" HorizontalAlignment="Center"/>
    <GridSplitter Grid.Row="3" Height="9" HorizontalAlignment="Stretch" VerticalAlignment="Center" ResizeDirection="Rows" Background="#E9EFF3" ShowsPreview="True"/>
-   <Grid Grid.Row="4"><Grid.RowDefinitions><RowDefinition Height="44"/><RowDefinition Height="Auto"/><RowDefinition/></Grid.RowDefinitions>
+   <Grid Grid.Row="4"><Grid.RowDefinitions><RowDefinition Height="38"/><RowDefinition Height="Auto"/><RowDefinition/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
     <DockPanel>
      <Button Name="CopyPath" DockPanel.Dock="Right" Style="{StaticResource bare}" Content="Copy path" ToolTip="Copy the selected file paths (Ctrl+C)" VerticalAlignment="Center"/>
      <Button Name="CopyHash" DockPanel.Dock="Right" Style="{StaticResource bare}" Content="Copy SHA-256" Margin="0,0,9,0" VerticalAlignment="Center"/>
@@ -197,6 +197,14 @@
       </Border>
      </DataTemplate></ListBox.ItemTemplate>
     </ListBox>
+    <Border Name="AllLocations" Grid.Row="3" BorderThickness="0,1,0,0" BorderBrush="{StaticResource edge}" Padding="0,8,0,0">
+     <DockPanel>
+      <Button Name="OpenAll" DockPanel.Dock="Left" Height="34" Padding="12,4" Foreground="{StaticResource accent}" Background="#E7F6F2" BorderBrush="#B1DFD5" ToolTip="Show all files in this group in File Explorer, once per folder" AutomationProperties.Name="Open all folders in this group">
+       <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE838;" FontFamily="Segoe Fluent Icons" FontSize="16" Margin="0,0,8,0"/><TextBlock Name="OpenAllLabel" Text="Open all folders"/></StackPanel>
+      </Button>
+      <TextBlock Name="FolderStatus" Margin="12,0,0,0" Style="{StaticResource muted}"/>
+     </DockPanel>
+    </Border>
    </Grid>
   </Grid>
  </Grid></Grid>

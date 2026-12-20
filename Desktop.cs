@@ -53,6 +53,43 @@ internal static class Folders {
         }finally{Marshal.ReleaseComObject(d);}
         return list;
     }
+    // The Shell consumes child IDs relative to the folder. Keep their parent
+    // allocations alive until the Shell has processed the selection request.
+    [DllImport("shell32.dll", CharSet=CharSet.Unicode, ExactSpelling=true)]
+    static extern IntPtr ILCreateFromPathW(string path);
+    [DllImport("shell32.dll",ExactSpelling=true)] static extern IntPtr ILFindLastID(IntPtr pidl);
+    [DllImport("shell32.dll",ExactSpelling=true)] static extern void ILFree(IntPtr pidl);
+    [DllImport("shell32.dll",ExactSpelling=true)]
+    internal static extern int SHOpenFolderAndSelectItems(IntPtr folder,uint count,[In] IntPtr[] children,uint flags);
+    internal delegate int ShowSelection(IntPtr folder,uint count,IntPtr[] children,uint flags);
+    internal static List<IGrouping<string,Entry>> Locations(Match match) {
+        return match.Items.GroupBy(e=>e.Dir,StringComparer.OrdinalIgnoreCase).ToList();
+    }
+    internal static int RevealLocation(IGrouping<string,Entry> group,ShowSelection show) {
+        IntPtr parent=ILCreateFromPathW(group.Key);
+        if(parent==IntPtr.Zero)throw new IOException("Folder unavailable.");
+        var owned=new List<IntPtr>();
+        var children=new List<IntPtr>();
+        int missing=0;
+        try{
+            foreach(var f in group){
+                uint attrs=Native.GetFileAttributesW(Format.Long(f.Full));
+                if(attrs==uint.MaxValue || (attrs&16)!=0){missing++;continue;}
+                var id=ILCreateFromPathW(f.Full);
+                if(id==IntPtr.Zero){missing++;continue;}
+                owned.Add(id);
+                IntPtr child=ILFindLastID(id);
+                if(child==IntPtr.Zero){missing++;continue;}
+                children.Add(child);
+            }
+            if(children.Count==0)throw new IOException("No matching files remain here.");
+            Marshal.ThrowExceptionForHR(show(parent,(uint)children.Count,children.ToArray(),0));
+            return missing;
+        }finally{
+            foreach(var id in owned)ILFree(id);
+            ILFree(parent);
+        }
+    }
     public static void Reveal(string path){
         if(Native.GetFileAttributesW(Format.Long(path))==uint.MaxValue)throw new IOException("That file is no longer available. Scan again to refresh the results.");
         var p=new System.Diagnostics.ProcessStartInfo(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows),"explorer.exe"),"/select,\""+path+"\"");

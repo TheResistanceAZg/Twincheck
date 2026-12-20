@@ -1,5 +1,13 @@
 # Twincheck release history
 
+## [v1.3](https://github.com/TheResistanceAZg/Twincheck/releases/tag/v1.3) — Open all matching folders in Explorer
+
+Open every distinct folder in a group from one button. Select matching files together in each folder and keep the individual folder buttons.
+
+SHA-256 for `Twincheck-1.3.exe`
+
+`2493963739ef55f77c47aabc226e071169fd4f95fbb07566c1bc9e2714c5cd14`
+
 ## [v1.2](https://github.com/TheResistanceAZg/Twincheck/releases/tag/v1.2) — Strict filename and content matching
 
 Require matching names, capitalization, extensions, sizes and contents by default. Choose Exact content (any name) to find renamed copies.
