@@ -37,7 +37,6 @@ public sealed class Entry {
     public string Date {get{return DateTime.FromFileTimeUtc(Time).ToLocalTime().ToString("g");}}
     public string DisplaySize {get{return Format.Size(Size);}}
     public string Bytes {get{return Format.Count(Size)+" bytes";}}
-    public string Detail {get{return Dir.Length<=49?Dir:Dir.Substring(0,14)+"..."+Dir.Substring(Dir.Length-31);}}
 }
 public sealed class Match {
     public List<Entry> Items;
@@ -57,7 +56,7 @@ public sealed class Match {
         long min=items.Min(f=>f.Size);
         DisplaySize=(min==Size?Format.Size(Size):"Varies");
         bool names=items.Any(x=>x.Name!=Title);
-        Subtitle=names ? "Includes other file names" : items[0].Detail;
+        Subtitle=names ? "Includes other file names" : items[0].Dir;
     }
 }
 public sealed class Issue {

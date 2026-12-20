@@ -15,11 +15,12 @@ using System.Windows.Threading;
 using System.Reflection;
 using Microsoft.Win32;
 
+[assembly:System.Runtime.Versioning.TargetFramework(".NETFramework,Version=v4.8")]
 [assembly:AssemblyTitle("Twincheck")]
 [assembly:AssemblyDescription("Local duplicate file finder for Windows")]
 [assembly:AssemblyProduct("Twincheck")]
-[assembly:AssemblyVersion("1.0.0.0")]
-[assembly:AssemblyFileVersion("1.0.0.0")]
+[assembly:AssemblyVersion("1.1.0.0")]
+[assembly:AssemblyFileVersion("1.1.0.0")]
 namespace Twincheck {
 class App {
     internal Window w;

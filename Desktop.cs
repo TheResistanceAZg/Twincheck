@@ -92,7 +92,6 @@ public static class Csv {
 }
 public class FolderItem {
     public string Full {get;set;}
-    public string ShortPath {get{return Full.Length<=26?Full:Full.Substring(0,9)+"..."+Full.Substring(Full.Length-14);}}
     public string Name {get { string n=Path.GetFileName(Full);return string.IsNullOrEmpty(n)?Full:n; }}
 }
 }

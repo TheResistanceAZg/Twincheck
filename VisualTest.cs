@@ -13,6 +13,29 @@ static void Wait(int ms){
  var f=new DispatcherFrame();var timer=new DispatcherTimer{Interval=TimeSpan.FromMilliseconds(ms)};timer.Tick+=(s,e)=>{timer.Stop();f.Continue=false;};timer.Start();Dispatcher.PushFrame(f);
 }
 static void Require(bool test,string name){if(!test)throw new Exception(name);Console.WriteLine("PASS "+name);}
+static TextBlock PathBlock(DependencyObject parent){
+ var block=parent as TextBlock;
+ if(block!=null && block.Name=="FullPathText")return block;
+ for(int i=0;i<VisualTreeHelper.GetChildrenCount(parent);i++){
+   var found=PathBlock(VisualTreeHelper.GetChild(parent,i));
+   if(found!=null)return found;
+ }
+ return null;
+}
+static void CheckPaths(ListBox list,bool narrow){
+ list.UpdateLayout();
+ for(int i=0;i<list.Items.Count;i++){
+   var row=list.ItemContainerGenerator.ContainerFromIndex(i);
+   var entry=(Entry)list.Items[i];
+   var block=PathBlock(row);
+   var bounds=block.TransformToAncestor((Visual)Window.GetWindow(list).Content).TransformBounds(new Rect(block.RenderSize));
+   Require(bounds.Bottom <= ((FrameworkElement)Window.GetWindow(list).Content).ActualHeight-33 && block.TransformToAncestor(list).TransformBounds(new Rect(block.RenderSize)).Bottom <= list.ActualHeight, "Path visible inside comparison pane");
+   Require(block!=null && block.Text==Path.Combine(entry.Dir,entry.Name) &&
+     block.TextTrimming==TextTrimming.None && block.TextWrapping==TextWrapping.Wrap &&
+     block.ActualWidth<=list.ActualWidth && (!narrow || block.ActualHeight>24),
+     "Complete path in row "+i+" at "+(int)list.ActualWidth+" px");
+ }
+}
 static void Photo(Window w,string name) {
  w.UpdateLayout();Wait(100);
  var root=(FrameworkElement)w.Content;
@@ -44,6 +67,8 @@ static void Photo(Window w,string name) {
    Photo(w,"scan");
    var groups=ui.Get<ListBox>("Groups");
    Require(groups.Items.Count==8 && ui.Get<ListBox>("Files").Items.Count==2,"Exact results and locations");
+   CheckPaths(ui.Get<ListBox>("Files"),false);
+   w.Width=1650;Wait(150);Photo(w,"wide");CheckPaths(ui.Get<ListBox>("Files"),false);
    ui.Get<TextBox>("Search").Text=((Match)groups.Items[0]).Hash.Substring(0,18);Wait(370);
    Require(groups.Items.Count==1,"Checksum lookup");
    ui.Get<TextBox>("Search").Clear();Wait(370);
@@ -53,11 +78,11 @@ static void Photo(Window w,string name) {
    Require(groups.Items.Count==1,"Filter");
    ui.Get<TextBox>("Search").Clear();Wait(350);
    Require(groups.Items.Count==8,"Restore full list");
-   w.Width=965;w.Height=620;Wait(140);Photo(w,"small");
+   w.Width=965;w.Height=620;Wait(140);Photo(w,"small");CheckPaths(ui.Get<ListBox>("Files"),true);
    ui.Get<ComboBox>("Mode").SelectedIndex=1;ui.Scan();
    for(int t=0;t<100&&!ui.Get<Button>("Export").IsEnabled;t++)Wait(100);
    Require(groups.Items.Count==4 && ui.Get<TextBlock>("Saving").Text=="—","Metadata results");
-   Photo(w,"metadata");
+   Photo(w,"metadata");CheckPaths(ui.Get<ListBox>("Files"),true);
    ui.Get<TextBox>("MinSize").Text="3000000";ui.Scan();Wait(500);
    Require(ui.Get<TextBlock>("EmptyTitle").Text=="No files scanned","Empty scan");
  }finally{Directory.Delete(tmp,true);}

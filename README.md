@@ -1,4 +1,4 @@
-# Twincheck for Windows 11
+﻿# Twincheck for Windows 11
 
 Twincheck compares local files without deleting, moving, renaming or overwriting them. It requires Windows 11 with .NET Framework 4.8 or newer. No installer, account, network service or administrator rights are required. The executable is unsigned.
 
@@ -7,7 +7,7 @@ Twincheck compares local files without deleting, moving, renaming or overwriting
 1. Open Twincheck.exe and choose **Add folders**, or drag one or more folders or drives into the window. To select multiple folders in the same location, hold Ctrl in the picker. You can also drop folders onto the executable.
 2. Leave **Exact content** selected. Set the minimum size to **0 Bytes** to include even empty files. To find large copies faster, try **100 MB** first. Sizes use powers of 1,024.
 3. Pick **Start scan**. Twincheck looks within and across all selected folders. A whole drive can take a while. Press Escape to cancel.
-4. Select a group to see its files, paths, sizes and local modification times. Hover to see the full path. Double-click a file or select the folder icon to reveal it in Explorer. Select multiple locations with Ctrl or Shift, then press Ctrl+C to copy paths.
+4. Select a group to see its files, paths, sizes and local modification times. Each row shows the complete path, including the filename, below its bold title. Long paths wrap as the window changes size. Drag the divider above the file list up to give the paths more room. Double-click a file or select the folder icon to reveal it in Explorer. Select multiple locations with Ctrl or Shift, then press Ctrl+C to copy paths.
 5. Use Ctrl+F to filter groups by any part of a name, folder path or checksum. Matching groups show all their members. Use **Export CSV** to save just the visible groups, or clear your search first for the whole report. Choose a new filename. Report paths can contain private information.
 6. Check the skipped entry count in the bottom bar. Select it to see reasons or export a separate report. An inaccessible directory can account for many files.
 

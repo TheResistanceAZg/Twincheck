@@ -82,7 +82,7 @@
      <DockPanel ToolTip="{Binding Full}">
       <Button Tag="remove" DockPanel.Dock="Right" Content="&#xE711;" FontSize="11" FontFamily="Segoe Fluent Icons" ToolTip="Remove from scan" AutomationProperties.Name="Remove from scan" Style="{StaticResource bare}" Height="28"/>
       <TextBlock Text="&#xE8B7;" FontFamily="Segoe Fluent Icons" Foreground="#B47923" Margin="0,0,9,0" FontSize="17"/>
-      <StackPanel><TextBlock Text="{Binding Name}" FontSize="13" FontWeight="SemiBold"/><TextBlock Text="{Binding ShortPath}" Style="{StaticResource muted}" FontSize="11.5"/></StackPanel>
+      <StackPanel><TextBlock Text="{Binding Name}" FontSize="13" FontWeight="SemiBold"/><TextBlock Text="{Binding Full}" TextWrapping="Wrap" TextTrimming="None" Style="{StaticResource muted}" FontSize="11.5"/></StackPanel>
      </DockPanel></Border>
     </DataTemplate></ListBox.ItemTemplate></ListBox>
    </Grid>
@@ -135,7 +135,7 @@
    <TextBlock Name="Current" HorizontalAlignment="Center" Margin="0,10,0,0" MaxWidth="460" Style="{StaticResource muted}"/>
   </StackPanel>
   <Grid Name="Results" Grid.Row="1" Visibility="Collapsed">
-   <Grid.RowDefinitions><RowDefinition Height="61"/><RowDefinition Height="30"/><RowDefinition Height="3*" MinHeight="75"/><RowDefinition Height="9"/><RowDefinition Height="2*" MinHeight="146"/></Grid.RowDefinitions>
+   <Grid.RowDefinitions><RowDefinition Height="61"/><RowDefinition Height="30"/><RowDefinition Height="5*" MinHeight="75"/><RowDefinition Height="9"/><RowDefinition Height="4*" MinHeight="199"/></Grid.RowDefinitions>
    <DockPanel>
     <ComboBox DockPanel.Dock="Right" SelectedIndex="0" Name="Sort" Width="155" Height="34" VerticalAlignment="Center" Margin="10,0,0,0" AutomationProperties.Name="Sort results">
      <ComboBoxItem>Largest savings</ComboBoxItem><ComboBoxItem>Largest file</ComboBoxItem><ComboBoxItem>Most files</ComboBoxItem><ComboBoxItem>File name A–Z</ComboBoxItem>
@@ -162,7 +162,7 @@
       <Grid><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="92"/><ColumnDefinition Width="60"/><ColumnDefinition Width="100"/></Grid.ColumnDefinitions>
        <DockPanel>
         <TextBlock FontFamily="Segoe Fluent Icons" Text="&#xE8C8;" FontSize="17" Foreground="{StaticResource accent}" Margin="0,0,12,0"/>
-        <StackPanel><TextBlock Text="{Binding Title}" ToolTip="{Binding Title}" FontWeight="SemiBold" Margin="0,0,5,0"/><TextBlock Text="{Binding Subtitle}" ToolTip="{Binding Subtitle}" Margin="0,1,5,0" Style="{StaticResource muted}"/></StackPanel>
+        <StackPanel><TextBlock Text="{Binding Title}" TextWrapping="Wrap" TextTrimming="None" ToolTip="{Binding Title}" FontWeight="SemiBold" Margin="0,0,5,0"/><TextBlock Text="{Binding Subtitle}" TextWrapping="Wrap" TextTrimming="None" ToolTip="{Binding Subtitle}" Margin="0,1,5,0" Style="{StaticResource muted}"/></StackPanel>
        </DockPanel>
        <TextBlock Grid.Column="1" TextAlignment="Right" Text="{Binding DisplaySize}" FontSize="13"/>
        <TextBlock Grid.Column="2" TextAlignment="Right" Text="{Binding HowMany}" FontSize="13"/>
@@ -185,8 +185,14 @@
       <Border BorderBrush="#EAF0F4" BorderThickness="0,0,0,1" Padding="10,6,5,6" ToolTip="{Binding Full}">
        <DockPanel>
         <Button DockPanel.Dock="Right" Style="{StaticResource bare}" Tag="show" FontFamily="Segoe Fluent Icons" FontSize="16" Content="&#xE838;" ToolTip="Show in File Explorer" AutomationProperties.Name="Show in File Explorer" VerticalAlignment="Center"/>
-        <StackPanel DockPanel.Dock="Right" HorizontalAlignment="Right" Width="155" Margin="6,0,11,0"><TextBlock Text="{Binding DisplaySize}" ToolTip="{Binding Bytes}" HorizontalAlignment="Right" FontSize="12.5"/><TextBlock Text="{Binding Date}" ToolTip="Last modified" HorizontalAlignment="Right" Style="{StaticResource muted}"/></StackPanel>
-        <StackPanel><TextBlock Text="{Binding Name}" ToolTip="{Binding Full}" FontWeight="SemiBold" FontSize="13"/><TextBlock Text="{Binding Detail}" Margin="0,1,0,0" Style="{StaticResource muted}"/></StackPanel>
+        <StackPanel Margin="0,0,10,0">
+         <DockPanel>
+          <TextBlock DockPanel.Dock="Right" Text="{Binding Date}" ToolTip="Last modified" Margin="14,0,0,0" Style="{StaticResource muted}"/>
+          <TextBlock DockPanel.Dock="Right" Text="{Binding DisplaySize}" ToolTip="{Binding Bytes}" Margin="10,0,0,0" FontSize="12.5"/>
+          <TextBlock Text="{Binding Name}" FontWeight="SemiBold" FontSize="13" TextWrapping="Wrap" TextTrimming="None"/>
+         </DockPanel>
+         <TextBlock Name="FullPathText" Text="{Binding Full}" Margin="0,2,0,0" Style="{StaticResource muted}" FontSize="13" TextWrapping="Wrap" TextTrimming="None"/>
+        </StackPanel>
        </DockPanel>
       </Border>
      </DataTemplate></ListBox.ItemTemplate>

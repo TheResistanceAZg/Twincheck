@@ -1,5 +1,13 @@
 # Twincheck release history
 
+## [v1.1](https://github.com/TheResistanceAZg/Twincheck/releases/tag/v1.1) — Full paths in the comparison pane
+
+See each matching file’s complete path. Long paths wrap as the window changes size.
+
+SHA-256 for `Twincheck-1.1.exe`
+
+`bcd07e4f40fd162063fee518977bbb75344e5fc956e274b1169000f47413e68a`
+
 ## [v1.0](https://github.com/TheResistanceAZg/Twincheck/releases/tag/v1.0) — Initial Windows duplicate finder
 
 Compare files across folders and drives by size, filename, or content. Verify matching SHA-256 checksums byte for byte and export results to CSV.
