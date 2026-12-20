@@ -1,0 +1,14 @@
+# Local builds and test runs
+*.exe
+*.pdb
+bin/
+obj/
+.vs/
+*.user
+*.suo
+ui-check-*/
+samples-*/
+demo-*/
+
+# Private scan exports
+*.csv
