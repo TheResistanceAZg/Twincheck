@@ -5,7 +5,7 @@ Twincheck compares local files without deleting, moving, renaming or overwriting
 ## Find duplicates
 
 1. Open Twincheck.exe and choose **Add folders**, or drag one or more folders or drives into the window. To select multiple folders in the same location, hold Ctrl in the picker. You can also drop folders onto the executable.
-2. Leave **Exact content** selected. Set the minimum size to **0 Bytes** to include even empty files. To find large copies faster, try **100 MB** first. Sizes use powers of 1,024.
+2. Leave **Same name + exact content** selected to keep differently named screenshots separate. Set the minimum size to **0 Bytes** to include even empty files. To find large copies faster, try **100 MB** first. Sizes use powers of 1,024.
 3. Pick **Start scan**. Twincheck looks within and across all selected folders. A whole drive can take a while. Press Escape to cancel.
 4. Select a group to see its files, paths, sizes and local modification times. Each row shows the complete path, including the filename, below its bold title. Long paths wrap as the window changes size. Drag the divider above the file list up to give the paths more room. Double-click a file or select the folder icon to reveal it in Explorer. Select multiple locations with Ctrl or Shift, then press Ctrl+C to copy paths.
 5. Use Ctrl+F to filter groups by any part of a name, folder path or checksum. Matching groups show all their members. Use **Export CSV** to save just the visible groups, or clear your search first for the whole report. Choose a new filename. Report paths can contain private information.
@@ -13,7 +13,8 @@ Twincheck compares local files without deleting, moving, renaming or overwriting
 
 ## Interpreting matches
 
-- **Exact content** first groups files by length. Only candidates are read for SHA-256. When checksums match, Twincheck compares every byte with a representative of the group. File names and modified dates can differ. Empty files all have the same contents and save no space.
+- **Same name + exact content** is the default. It requires identical names, capitalization, extensions and lengths before checking SHA-256 and comparing all bytes. The folders may differ. For example, Role3-100.bmp and Role3-101.bmp will stay separate even if they captured the same image.
+- **Exact content (any name)** first groups files by length. Only candidates are read for SHA-256. When checksums match, Twincheck compares every byte with a representative of the group. File names and modified dates can differ. Empty files all have the same contents and save no space.
 - **File name + size**, **File name** and **File size** find possible matches using properties only. Names include extensions and ignore capitalization. Size compares the exact byte count. These modes don't establish identical contents.
 - **Potential savings** counts the logical bytes of all extra verified copies, keeping one per group. The total at the top covers the full scan. The CSV counts each group's extra bytes once. Actual space freed depends on allocation, compression, hard links, and other filesystem details.
 - Verification concerns the standard file contents. Alternate data streams, file permissions, ownership and other metadata can differ. Visual similarity is outside the scope of this tool. A resized photo or re-encoded video is a different file.

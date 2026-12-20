@@ -19,8 +19,8 @@ using Microsoft.Win32;
 [assembly:AssemblyTitle("Twincheck")]
 [assembly:AssemblyDescription("Local duplicate file finder for Windows")]
 [assembly:AssemblyProduct("Twincheck")]
-[assembly:AssemblyVersion("1.1.0.0")]
-[assembly:AssemblyFileVersion("1.1.0.0")]
+[assembly:AssemblyVersion("1.2.0.0")]
+[assembly:AssemblyFileVersion("1.2.0.0")]
 namespace Twincheck {
 class App {
     internal Window w;
@@ -37,7 +37,8 @@ class App {
     DispatcherTimer debounce;
     bool busy,configuring;
     static readonly string[] Hints={
-        "Compare size, SHA-256 and every byte, even when names differ.",
+        "Match the full file name, including case and extension, then verify every byte.",
+        "Ignore file names. Renamed copies and repeated screenshots can match.",
         "Match names and byte counts. Contents may differ.",
         "Match names including extensions, ignoring case. Contents may differ.",
         "Match byte counts only. Equal sizes do not prove identical content."};
@@ -123,7 +124,7 @@ class App {
     }
     void Info(string msg){MessageBox.Show(w,msg,"Twincheck",MessageBoxButton.OK,MessageBoxImage.Information);}
     void Help(){
-        Info("1. Add folders or whole drives with Ctrl+O, or drop folders into the window. The scan checks both within and across them.\n\n2. Use Exact content for real duplicates. Twincheck groups by length, compares SHA-256 checksums, then verifies every byte. Other modes show possible matches only.\n\n3. Select a group to review all locations. Double-click a file to reveal it in Explorer. Ctrl+C copies selected paths. Ctrl+F searches. Export CSV saves all files in the visible groups.\n\nSavings count extra logical bytes after keeping one copy. Disk allocation may differ. Review backups and app dependencies before making changes in Explorer.\n\nLinks, cloud-only files and unreadable items may be skipped. Review the skipped list after scanning. Escape stops a scan. Twincheck never deletes files.");
+        Info("1. Add folders or whole drives with Ctrl+O, or drop folders into the window. The scan checks both within and across them.\n\n2. Same name + exact content requires matching file names, including capitalization and extensions. Exact content (any name) also finds renamed copies. Both check size, SHA-256 and every byte. Other modes only compare properties.\n\n3. Select a group to review all locations. Double-click a file to reveal it in Explorer. Ctrl+C copies selected paths. Ctrl+F searches. Export CSV saves all files in the visible groups.\n\nSavings count extra logical bytes after keeping one copy. Disk allocation may differ. Review backups and app dependencies before making changes in Explorer.\n\nLinks, cloud-only files and unreadable items may be skipped. Review the skipped list after scanning. Escape stops a scan. Twincheck never deletes files.");
     }
     void Reveal(Entry f){if(f!=null)try{Folders.Reveal(f.Full);}catch(Exception ex){Info(ex.Message);}}
     void Copy(string value){try{Clipboard.SetText(value);Txt("Status").Text="Copied to the clipboard.";}catch(Exception ex){Info(ex.Message);}}
@@ -144,8 +145,9 @@ class App {
         if(rejected>0)Txt("Status").Text="Add accessible folders or drives. Individual files and unavailable paths were ignored.";
     }
     void Show(string key,bool yes){Get<FrameworkElement>(key).Visibility=yes?Visibility.Visible:Visibility.Collapsed;}
+    MatchMode SelectedMode {get{return (MatchMode)Drop("Mode").SelectedIndex;}}
     void SetStats(long count,int n,long extra){
-        bool exact=Drop("Mode").SelectedIndex==0;
+        bool exact=SelectedMode.ChecksContent();
         Txt("GroupCaption").Text=exact?"Duplicate groups":"Possible groups";
         Txt("FileCount").Text=Format.Count(count);
         Txt("GroupCount").Text=Format.Count(n);
@@ -156,7 +158,7 @@ class App {
         if(busy)return;
         StopFiltering();result=null;view=new List<Match>();groups.ItemsSource=null;files.ItemsSource=null;
         configuring=true;search.Clear();
-        bool exact=Drop("Mode").SelectedIndex==0;
+        bool exact=SelectedMode.ChecksContent();
         ((ComboBoxItem)Drop("Sort").Items[0]).IsEnabled=exact;
         Drop("Sort").SelectedIndex=exact?0:1;configuring=false;
         Txt("ModeHint").Text=Hints[Drop("Mode").SelectedIndex];
@@ -167,8 +169,9 @@ class App {
         Show("Clear",any);Show("DropTip",!any);
         Show("Results",false);Show("Empty",true);Show("Skipped",false);Show("Progress",false);
         Txt("EmptyTitle").Text=any?"Ready to compare":"Find duplicate files";
-        Txt("EmptyText").Text=!any?"Choose folders or drop them anywhere in this window. Compare files locally, even if they’ve been renamed.":
-            (exact?"Files with matching sizes and checksums will be verified byte for byte.":"This mode finds possible matches only. Use Exact content to verify duplicates.");
+        Txt("EmptyText").Text=!any?"Choose folders or drop them here. Select a comparison mode on the left to control which files match.":
+            (SelectedMode==MatchMode.NameAndContent?"Only files with the same name, extension, size and contents will match. Numbered screenshots stay separate.":
+            exact?"Files with identical contents will match even when their names differ.":"This mode finds possible matches using file properties only.");
         Txt("Current").Text="";Show("MainAction",true);Btn("MainAction").Content=any?"Start scan":"Choose folders";
         Btn("Export").IsEnabled=false;Btn("Scan").IsEnabled=any;
         Txt("ScanLabel").Text="Start scan";Txt("ScanIcon").Text="\uE721";Txt("Status").Text=Ready;Txt("Status").ToolTip=null;SetStats(0,0,0);
@@ -183,7 +186,7 @@ class App {
         var bar=Get<ProgressBar>("Progress");
         bar.IsIndeterminate=p.Value<0;
         if(!bar.IsIndeterminate)bar.Value=p.Value;
-        Txt("EmptyText").Text=p.Value<0?"Checking folders and reading file properties.":(p.Stage=="Verifying bytes"?"Checking every byte of matching files.":Math.Floor(p.Value)+"% of candidate "+(Drop("Mode").SelectedIndex==0?"data hashed":"files checked"));
+        Txt("EmptyText").Text=p.Value<0?"Checking folders and reading file properties.":(p.Stage=="Verifying bytes"?"Checking every byte of matching files.":Math.Floor(p.Value)+"% of candidate "+(SelectedMode.ChecksContent()?"data hashed":"files checked"));
         SetStats(p.Files,p.Groups,0);
         Txt("Status").Text="Scanning locally   ·   "+Format.Count(p.Issues)+" skipped   ·   Press Esc to stop";
     }
@@ -193,7 +196,7 @@ class App {
         if(!decimal.TryParse(Get<TextBox>("MinSize").Text,NumberStyles.AllowDecimalPoint|NumberStyles.AllowLeadingWhite|NumberStyles.AllowTrailingWhite,CultureInfo.CurrentCulture,out n)||n<0||n>long.MaxValue/(decimal)(1L<<(10*unit))){
             Info("Enter a valid minimum size, such as 0 or 10.");return;
         }
-        var options=new Options{Roots=folders.Select(x=>x.Full).ToArray(),Minimum=(long)Math.Ceiling(n*(1L<<(10*unit))),Mode=(MatchMode)Drop("Mode").SelectedIndex,Recursive=Get<CheckBox>("Recursive").IsChecked==true,Hidden=Get<CheckBox>("HiddenFiles").IsChecked==true};
+        var options=new Options{Roots=folders.Select(x=>x.Full).ToArray(),Minimum=(long)Math.Ceiling(n*(1L<<(10*unit))),Mode=SelectedMode,Recursive=Get<CheckBox>("Recursive").IsChecked==true,Hidden=Get<CheckBox>("HiddenFiles").IsChecked==true};
         Reset();busy=true;stop=new CancellationTokenSource();var local=stop;
         Get<Grid>("Settings").IsEnabled=false;Show("MainAction",false);Show("Progress",true);
         Txt("ScanLabel").Text="Stop scan";Txt("ScanIcon").Text="\uE711";
@@ -215,10 +218,10 @@ class App {
         Show("Empty",!matches);Show("Results",matches);
         Txt("ScanLabel").Text="Scan again";Btn("MainAction").Content="Scan again";
         Show("Skipped",r.Issues.Count>0);Btn("Skipped").Content=Format.Count(r.Issues.Count)+" skipped  ›";
-        Txt("Status").Text="Finished in "+(time.TotalSeconds<1?"<1 s":time.ToString(@"hh\:mm\:ss"))+"   ·   "+Format.Size(r.Bytes)+" included   ·   "+Format.Count(r.Filtered)+" filtered   ·   "+(r.Mode==MatchMode.Exact?Format.Count(r.Hashed)+" hashed":"Metadata only — contents unverified");
+        Txt("Status").Text="Finished in "+(time.TotalSeconds<1?"<1 s":time.ToString(@"hh\:mm\:ss"))+"   ·   "+Format.Size(r.Bytes)+" included   ·   "+Format.Count(r.Filtered)+" filtered   ·   "+(r.Mode.ChecksContent()?Format.Count(r.Hashed)+" hashed":"Metadata only — contents unverified");
         Txt("Status").ToolTip=Txt("Status").Text;
         if(!matches){
-            Txt("EmptyTitle").Text=r.Files==0?"No files scanned":(r.Mode==MatchMode.Exact?"No duplicates found":"No matching files");
+            Txt("EmptyTitle").Text=r.Files==0?"No files scanned":(r.Mode.ChecksContent()?"No duplicates found":"No matching files");
             Txt("EmptyText").Text=r.Files==0?"Check folder access and the minimum size, then scan again.":"No groups matched in the files checked. Try a different set of folders or comparison mode.";
             if(r.Issues.Count>0)Txt("EmptyText").Text+=" Review skipped items below.";
         }else ApplyFilter();
@@ -242,7 +245,7 @@ class App {
             },token);
             if(token.IsCancellationRequested||source!=filter)return;
             view=data;groups.ItemsSource=view;
-            Txt("ListTitle").Text=(r.Mode==MatchMode.Exact?"Verified":"Possible matches")+"  ·  "+Format.Count(view.Count);
+            Txt("ListTitle").Text=(r.Mode.ChecksContent()?"Verified":"Possible matches")+"  ·  "+Format.Count(view.Count);
             Show("NoHits",view.Count==0);Btn("Export").IsEnabled=view.Count>0;
             Btn("Export").ToolTip="Export all files in the "+Format.Count(view.Count)+" visible groups";
             if(view.Count>0){groups.SelectedIndex=0;groups.ScrollIntoView(view[0]);}else Details();
@@ -253,8 +256,8 @@ class App {
         var m=groups.SelectedItem as Match;
         bool has=m!=null;
         Show("CopyHash",has&&m.Hash!=null);Show("CopyPath",has);
-        Txt("Locations").Text=!has?"":m.HowMany+(m.Hash==null?" possible matches":" identical files");
-        Txt("Hash").Text=!has?"":m.Hash==null?"Contents unverified. Compare by Exact content to confirm.":"SHA-256  "+m.Hash;
+        Txt("Locations").Text=!has?"":m.HowMany+(m.Hash==null?" possible matches":m.DifferentNames?" files · same content, different names":" files · same name and content");
+        Txt("Hash").Text=!has?"":m.Hash==null?"Contents unverified. Choose a content mode to check every byte.":"SHA-256  "+m.Hash;
         Txt("Hash").ToolTip=Txt("Hash").Text;
         files.ItemsSource=has?m.Items:null;
         if(has){files.SelectedIndex=0;files.ScrollIntoView(m.Items[0]);}

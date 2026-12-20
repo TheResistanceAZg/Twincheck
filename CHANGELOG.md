@@ -1,5 +1,13 @@
 # Twincheck release history
 
+## [v1.2](https://github.com/TheResistanceAZg/Twincheck/releases/tag/v1.2) — Strict filename and content matching
+
+Require matching names, capitalization, extensions, sizes and contents by default. Choose Exact content (any name) to find renamed copies.
+
+SHA-256 for `Twincheck-1.2.exe`
+
+`aea1b34223a896323a8f0c25783d667a359991d04ae8d98bcb6430db854ce9b6`
+
 ## [v1.1](https://github.com/TheResistanceAZg/Twincheck/releases/tag/v1.1) — Full paths in the comparison pane
 
 See each matching file’s complete path. Long paths wrap as the window changes size.

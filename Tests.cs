@@ -25,7 +25,7 @@ static void Main(){
         File.WriteAllText(sub+"\\other.txt","12345");
         File.WriteAllText(root+"\\blank","");
         File.WriteAllText(sub+"\\empty","");
-        var o=new Options{Roots=new[]{root,sub}};
+        var o=new Options{Roots=new[]{root,sub},Mode=MatchMode.Exact};
         var r=Run(o);
         Check(r.Groups.Count==2 && r.Extra==8 && r.Files==7 && r.Hashed==6 && r.Groups.Any(g=>g.Count==3 && g.Hash=="88d4266fd4e6338d13b845fcf289579d209c897823b9217da3e161936f031589"),"Exact, renamed, overlapping, empty, differing bytes & SHA-256");
         o.Mode=MatchMode.Name;Check(Run(o).Groups.Count==2,"Name");
@@ -65,6 +65,24 @@ static void Main(){
         Check(collision,"No CSV overwrite");
         Csv.Errors(root+"\\skips.csv",new System.Collections.Generic.List<Issue>{new Issue{Path=csv,Why="Offline"}});
         Check(File.ReadAllLines(root+"\\skips.csv").Length==2,"Skipped item CSV");
+        var screen=Directory.CreateDirectory(root+"\\frames").FullName;
+        var mirror=Directory.CreateDirectory(screen+"\\backup").FullName;
+        for(int k=85;k<=103;k++)File.WriteAllText(screen+"\\Role3-"+k+".bmp","frame");
+        var strict=new Options{Roots=new[]{screen}};
+        Check(strict.Mode==MatchMode.NameAndContent && Run(strict).Groups.Count==0,"Default excludes 19 identical numbered screenshots");
+        strict.Mode=MatchMode.Exact;
+        var any=Run(strict);
+        Check(any.Groups.Count==1 && any.Groups[0].Count==19 && any.Groups[0].DifferentNames,"Any-name mode reports repeated frames");
+        File.WriteAllText(mirror+"\\Role3-100.bmp","frame");
+        File.WriteAllText(mirror+"\\Role3-101.bmp","other");
+        File.WriteAllText(mirror+"\\Role3-102.bmp","longer");
+        File.WriteAllText(mirror+"\\ROLE3-103.BMP","frame");
+        File.WriteAllText(mirror+"\\Role3-99.png","frame");
+        strict.Mode=MatchMode.NameAndContent;
+        var checkedFiles=Run(strict);
+        Check(checkedFiles.Groups.Count==1 && checkedFiles.Groups[0].Title=="Role3-100.bmp" &&
+            checkedFiles.Groups[0].Hash.Length==64 && checkedFiles.Groups[0].Count==2 &&
+            checkedFiles.Hashed==4 && checkedFiles.Extra==5,"Strict requires identical name, case, extension, length and bytes");
         var many=Directory.CreateDirectory(root+"\\many").FullName;
         var hidden=many+"\\hidden.txt";File.WriteAllText(hidden,"a");
         File.SetAttributes(hidden,FileAttributes.Hidden);

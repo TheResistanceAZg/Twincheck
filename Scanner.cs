@@ -11,7 +11,12 @@ using Microsoft.Win32.SafeHandles;
 using System.Text;
 
 namespace Twincheck {
-public enum MatchMode { Exact, NameSize, Name, Size }
+public enum MatchMode { NameAndContent, Exact, NameSize, Name, Size }
+public static class ModeRules {
+    public static bool ChecksContent(this MatchMode mode) {
+        return mode==MatchMode.NameAndContent || mode==MatchMode.Exact;
+    }
+}
 public sealed class Options {
     public string[] Roots;
     public MatchMode Mode;
@@ -41,6 +46,7 @@ public sealed class Entry {
 public sealed class Match {
     public List<Entry> Items;
     public string Hash {get;set;}
+    public bool DifferentNames {get;private set;}
     public string Title {get;private set;}
     public int Count {get {return Items.Count;}}
     public string HowMany {get{return Format.Count(Count);}}
@@ -55,8 +61,8 @@ public sealed class Match {
         Title=items[0].Name; Size=items.Max(f=>f.Size);
         long min=items.Min(f=>f.Size);
         DisplaySize=(min==Size?Format.Size(Size):"Varies");
-        bool names=items.Any(x=>x.Name!=Title);
-        Subtitle=names ? "Includes other file names" : items[0].Dir;
+        DifferentNames=items.Any(x=>x.Name!=Title);
+        Subtitle=DifferentNames ? (digest==null?"Different file names":"Same content, different names") : items[0].Dir;
     }
 }
 public sealed class Issue {
@@ -173,7 +179,9 @@ public sealed class Scanner {
             } finally {Native.FindClose(search);}
         }
         Report("Finding candidates","Grouping by name and size",true);
-        if(opt.Mode==MatchMode.Name || opt.Mode==MatchMode.NameSize) {
+        if(opt.Mode==MatchMode.NameAndContent) {
+            Group(files,f=>f.Name+"\0"+f.Size,StringComparer.Ordinal);
+        } else if(opt.Mode==MatchMode.Name || opt.Mode==MatchMode.NameSize) {
             Group(files,f=>opt.Mode==MatchMode.Name?f.Name:f.Name+"\0"+f.Size,StringComparer.OrdinalIgnoreCase);
         } else Group(files,f=>f.Size,EqualityComparer<long>.Default);
         token.ThrowIfCancellationRequested();
@@ -191,7 +199,7 @@ public sealed class Scanner {
         files.Clear();
         var candidates=map.Values.Where(g=>g.Count>1).ToList();
         map.Clear();
-        bool exact=opt.Mode==MatchMode.Exact;
+        bool exact=opt.Mode.ChecksContent();
         total=candidates.Sum(g=>exact ? ((double)g[0].Size+1)*g.Count : (double)g.Count);
         Report(exact?"Computing SHA-256":"Checking file identities","Only groups with two or more files",true);
         foreach(var group in candidates){

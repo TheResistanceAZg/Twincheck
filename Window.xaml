@@ -1,5 +1,5 @@
 ﻿<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
- Title="Twincheck   —   Duplicate file finder" Width="1170" Height="804" MinHeight="610" MinWidth="960" WindowStartupLocation="CenterScreen" FontFamily="Segoe UI" FontSize="14" Foreground="#152941" Background="White" UseLayoutRounding="True" TextOptions.TextFormattingMode="Display" AllowDrop="True">
+ Title="Twincheck 1.2   —   Duplicate file finder" Width="1170" Height="804" MinHeight="610" MinWidth="960" WindowStartupLocation="CenterScreen" FontFamily="Segoe UI" FontSize="14" Foreground="#152941" Background="White" UseLayoutRounding="True" TextOptions.TextFormattingMode="Display" AllowDrop="True">
 <Window.Resources>
  <SolidColorBrush x:Key="ink" Color="#152941"/><SolidColorBrush x:Key="sub" Color="#526781"/><SolidColorBrush x:Key="edge" Color="#DAE2E9"/>
  <SolidColorBrush x:Key="accent" Color="#006E62"/>
@@ -90,7 +90,7 @@
    <Border Name="Divide" Background="{StaticResource edge}" Height="1" Margin="0,13,0,15"/>
    <TextBlock Text="Compare by" Style="{StaticResource label}" Margin="0,0,0,7"/>
    <ComboBox Name="Mode" SelectedIndex="0" AutomationProperties.Name="Compare by">
-    <ComboBoxItem>Exact content</ComboBoxItem><ComboBoxItem>File name + size</ComboBoxItem><ComboBoxItem>File name</ComboBoxItem><ComboBoxItem>File size</ComboBoxItem>
+    <ComboBoxItem>Same name + exact content</ComboBoxItem><ComboBoxItem>Exact content (any name)</ComboBoxItem><ComboBoxItem>File name + size</ComboBoxItem><ComboBoxItem>File name</ComboBoxItem><ComboBoxItem>File size</ComboBoxItem>
    </ComboBox>
    <TextBlock Name="ModeHint" Style="{StaticResource muted}" TextWrapping="Wrap" Margin="0,7,0,12" MinHeight="36"/>
    <TextBlock Text="Minimum file size" Style="{StaticResource label}" Margin="0,0,0,7"/>

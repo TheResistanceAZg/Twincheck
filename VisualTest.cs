@@ -64,6 +64,12 @@ static void Photo(Window w,string name) {
    ui.AddPaths(new[]{src,dst});
    ui.Scan();
    for(int t=0;t<150&&!ui.Get<Button>("Export").IsEnabled;t++) Wait(100);
+   Require(ui.Get<ComboBox>("Mode").SelectedIndex==0 && ui.Get<ListBox>("Groups").Items.Count==4 &&
+      ui.Get<TextBlock>("Locations").Text.Contains("same name and content") && ui.Get<TextBlock>("Hash").Text.StartsWith("SHA-256"),"Strict default with checksum and name match");
+   Photo(w,"strict");
+   ui.Get<ComboBox>("Mode").SelectedIndex=(int)MatchMode.Exact;ui.Scan();
+   for(int t=0;t<150&&!ui.Get<Button>("Export").IsEnabled;t++) Wait(100);
+   Require(ui.Get<TextBlock>("Locations").Text.Contains("different names"),"Different names explicitly labeled");
    Photo(w,"scan");
    var groups=ui.Get<ListBox>("Groups");
    Require(groups.Items.Count==8 && ui.Get<ListBox>("Files").Items.Count==2,"Exact results and locations");
@@ -79,7 +85,7 @@ static void Photo(Window w,string name) {
    ui.Get<TextBox>("Search").Clear();Wait(350);
    Require(groups.Items.Count==8,"Restore full list");
    w.Width=965;w.Height=620;Wait(140);Photo(w,"small");CheckPaths(ui.Get<ListBox>("Files"),true);
-   ui.Get<ComboBox>("Mode").SelectedIndex=1;ui.Scan();
+   ui.Get<ComboBox>("Mode").SelectedIndex=(int)MatchMode.NameSize;ui.Scan();
    for(int t=0;t<100&&!ui.Get<Button>("Export").IsEnabled;t++)Wait(100);
    Require(groups.Items.Count==4 && ui.Get<TextBlock>("Saving").Text=="—","Metadata results");
    Photo(w,"metadata");CheckPaths(ui.Get<ListBox>("Files"),true);
